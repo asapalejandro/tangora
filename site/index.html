@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tangora — private, on-device voice dictation</title>
+<meta name="description" content="Fast, private voice dictation — fully on-device. Talk to your computer; nothing you say leaves it. Free and open source.">
+<meta property="og:title" content="Tangora — talk to your computer; nothing you say leaves it">
+<meta property="og:description" content="Free, open-source, on-device voice dictation for macOS. No cloud, no account, no trial minutes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f62fe'/><g fill='white'><rect x='18' y='38' width='8' height='24' rx='4'/><rect x='32' y='28' width='8' height='44' rx='4'/><rect x='46' y='20' width='8' height='60' rx='4'/><rect x='60' y='28' width='8' height='44' rx='4'/><rect x='74' y='38' width='8' height='24' rx='4'/></g></svg>">
+<style>
+  :root{
+    --bg:#0a0f1e; --bg2:#0d1428; --surface:#111a33; --line:rgba(120,169,255,.14);
+    --text:#e8edf7; --dim:#93a1bd; --blue:#0f62fe; --blue-l:#4589ff; --ice:#a6c8ff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue-l);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  nav{position:sticky;top:0;z-index:10;background:rgba(10,15,30,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.05rem;color:var(--text)}
+  .brand svg{display:block}
+  .nav-links{display:flex;gap:26px;font-size:.95rem}
+  .nav-links a{color:var(--dim)}
+  .nav-links a:hover{color:var(--text);text-decoration:none}
+  header{padding:96px 0 72px;text-align:center;background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(15,98,254,.28), transparent),
+    radial-gradient(ellipse 40% 30% at 80% 10%, rgba(69,137,255,.12), transparent)}
+  .mark{margin-bottom:28px}
+  h1{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:700;letter-spacing:-.02em;line-height:1.12}
+  h1 .q{color:var(--ice)}
+  .sub{margin:20px auto 0;max-width:620px;font-size:1.15rem;color:var(--dim);font-weight:300}
+  .cta{margin-top:40px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:14px 28px;border-radius:8px;font-weight:600;font-size:1rem;transition:transform .12s ease}
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-l)}
+  .btn-ghost{border:1px solid var(--line);color:var(--text);background:rgba(17,26,51,.5)}
+  .platform{margin-top:14px;font-size:.85rem;color:var(--dim);font-family:'IBM Plex Mono',monospace}
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  h2{font-size:1.7rem;font-weight:600;letter-spacing:-.01em;margin-bottom:28px}
+  .story p{margin-bottom:1.2em;color:#c6d0e2;max-width:700px;font-size:1.06rem}
+  .story strong{color:var(--text)}
+  .story .kicker{color:var(--ice);font-family:'IBM Plex Mono',monospace;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:26px 22px}
+  .card h3{font-size:1.05rem;margin-bottom:8px;color:var(--ice)}
+  .card p{font-size:.95rem;color:var(--dim)}
+  ol.steps{max-width:640px;counter-reset:s;list-style:none}
+  ol.steps li{position:relative;padding:0 0 18px 52px;color:#c6d0e2}
+  ol.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--ice);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:.85rem}
+  ol.steps code{font-family:'IBM Plex Mono',monospace;font-size:.9em;background:var(--surface);padding:2px 7px;border-radius:5px;border:1px solid var(--line)}
+  .disclose{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;padding:24px 28px;max-width:700px;color:#c6d0e2}
+  .support-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  footer{padding:48px 0 64px;border-top:1px solid var(--line);font-size:.88rem;color:var(--dim)}
+  footer p{margin-bottom:10px;max-width:760px}
+  .attr{font-size:.85rem}
+  @media (max-width:640px){.nav-links{gap:16px;font-size:.85rem}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap nav-inner">
+  <a class="brand" href="#top" style="text-decoration:none">
+    <svg width="26" height="26" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0f62fe"/><g fill="#fff"><rect x="18" y="38" width="8" height="24" rx="4"/><rect x="32" y="28" width="8" height="44" rx="4"/><rect x="46" y="20" width="8" height="60" rx="4"/><rect x="60" y="28" width="8" height="44" rx="4"/><rect x="74" y="38" width="8" height="24" rx="4"/></g></svg>
+    Tangora
+  </a>
+  <div class="nav-links">
+    <a href="#story">Story</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/asapalejandro/tangora#development">Docs</a>
+    <a href="https://github.com/asapalejandro/tangora">GitHub</a>
+  </div>
+</div></nav>
+
+<header id="top"><div class="wrap">
+  <div class="mark">
+    <svg width="84" height="84" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4589ff"/><stop offset=".5" stop-color="#0f62fe"/><stop offset="1" stop-color="#002d9c"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#g)"/><g fill="#fff"><rect x="18" y="38" width="8" height="24" rx="4"/><rect x="32" y="28" width="8" height="44" rx="4"/><rect x="46" y="20" width="8" height="60" rx="4"/><rect x="60" y="28" width="8" height="44" rx="4"/><rect x="74" y="38" width="8" height="24" rx="4"/></g></svg>
+  </div>
+  <h1>Talk to your computer.<br><span class="q">Nothing you say leaves it.</span></h1>
+  <p class="sub">Tangora is free, open-source voice dictation that runs entirely on your machine. Hold a key, speak, and your words land wherever your cursor is — no cloud, no account, no trial minutes.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/asapalejandro/tangora/releases/latest">Download for macOS</a>
+    <a class="btn btn-ghost" href="https://github.com/asapalejandro/tangora">View the source</a>
+  </div>
+  <div class="platform">macOS · Apple Silicon &nbsp;—&nbsp; Windows &amp; Linux coming</div>
+</div></header>
+
+<section id="story"><div class="wrap story">
+  <div class="kicker">The story</div>
+  <h2>Named after the fastest typist who ever lived</h2>
+  <p>In 1923, <strong>Albert Tangora</strong> sat down at a manual typewriter in front of a crowd and typed <strong>147 words per minute — sustained, for a full hour.</strong> For the next century, that record stood as the ceiling on how fast a human could turn thought into text.</p>
+  <p>Here's the thing, though: you already beat him, every day. You just do it <em>out loud</em>. Most people type 40–60 words a minute — and speak at 150 or more. The fastest input device you own is the one you were born with.</p>
+  <p>So I wanted to talk to my computer. Simple wish — with one catch. Every tool I looked at came with the same fine print: <em>your voice gets processed on our servers.</em> And your voice is a biometric. Workdays are full of things that shouldn't leave the room — names, plans, half-formed ideas rambled at a text field. Streaming the most personal signal you produce to someone else's cloud, forever, in exchange for convenience is a bad trade. I wanted the convenience <strong>without</strong> the trade: dictation that works on a plane, in a locked-down site, on day one of an NDA. Everything on the machine. No uploads. Ever.</p>
+  <p>For years that was technically naive. Then it quietly stopped being naive: open-weight speech models — like <a href="https://huggingface.co/ibm-granite">IBM Granite Speech</a>, Apache&nbsp;2.0 — got good enough to transcribe faster than real time on an ordinary laptop. The entire cloud apparatus became optional.</p>
+  <p>And the name? In the 1980s, IBM Research built one of the first real speech-recognition systems and called it <strong>Tangora</strong> — after Albert. The name was a promise: <em>someday you'll beat him by talking.</em> The machines of that era weren't ready. The promise was just forty years early.</p>
+  <p><strong>This app is that promise, kept. On your machine, and no one else's.</strong></p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Four things, without compromise</h2>
+  <div class="grid">
+    <div class="card"><h3>Private</h3><p>Audio is transcribed on-device and deleted. There is no server side to trust, because there is no server side.</p></div>
+    <div class="card"><h3>Actually free</h3><p>No trial minutes, no Pro tier, no account. The models are openly licensed and downloaded once.</p></div>
+    <div class="card"><h3>Fast</h3><p>Granite Speech and Parakeet run faster than real time on Apple Silicon. Speak at 150 WPM; it keeps up.</p></div>
+    <div class="card"><h3>Open source</h3><p>MIT licensed, forkable, auditable. Read every line of code that touches your voice.</p></div>
+  </div>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <h2>Up and running in two minutes</h2>
+  <ol class="steps">
+    <li>Download the latest <code>.dmg</code> from <a href="https://github.com/asapalejandro/tangora/releases/latest">Releases</a> and drag <strong>Tangora</strong> to Applications.</li>
+    <li>First launch: <strong>right-click → Open</strong> (builds aren't notarized yet), then grant Microphone and Accessibility permissions.</li>
+    <li>Pick a model in onboarding — <strong>Granite Speech 4.1 2B</strong> for accuracy, <strong>Parakeet</strong> for speed.</li>
+    <li>Click into any text field, hold the hotkey, and talk.</li>
+    <li>Release. Your words are there. Go beat Albert.</li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Where your words go</h2>
+  <div class="disclose">
+    <p>Audio is captured, transcribed <strong>locally</strong>, and deleted per your retention settings. Transcription history lives on your disk, only as long as you configure. The app touches the network for exactly one thing: downloading the models you ask for. That's the whole disclosure — one paragraph long, because there's nothing else to disclose.</p>
+  </div>
+</div></section>
+
+<section id="support"><div class="wrap">
+  <h2>Support the work</h2>
+  <div class="support-grid">
+    <div class="card"><h3>⭐ Star the repo</h3><p>Stars are how open-source projects get found. <a href="https://github.com/asapalejandro/tangora">github.com/asapalejandro/tangora</a></p></div>
+    <div class="card"><h3>🐛 File issues</h3><p>Found a bug, or want Windows/Linux sooner? <a href="https://github.com/asapalejandro/tangora/issues">Tell us what broke or what's missing.</a></p></div>
+    <div class="card"><h3>💙 Support upstream</h3><p>Tangora builds on <a href="https://github.com/cjpais/Handy">Handy</a> by CJ Pais. If you love the core experience, <a href="https://handy.computer/donate">support the upstream project</a>.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p class="attr">Built on <a href="https://github.com/cjpais/Handy">Handy</a> (MIT) · inference by <a href="https://github.com/ggml-org/ggml">ggml</a> · models: <a href="https://huggingface.co/ibm-granite">IBM Granite</a> (Apache 2.0), NVIDIA Parakeet (CC-BY-4.0), Whisper · design: <a href="https://carbondesignsystem.com/">Carbon</a> &amp; <a href="https://github.com/IBM/plex">IBM Plex</a></p>
+  <p><strong>Tangora is a community open-source project, not an official IBM product.</strong> Maintained by an IBM employee in a personal capacity; no IBM warranty, support, or endorsement implied.</p>
+  <p>MIT License · © 2026 Alejandro Palumbo</p>
+</div></footer>
+
+</body>
+</html>
