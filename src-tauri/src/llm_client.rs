@@ -3,8 +3,9 @@ use log::{debug, info};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFERER, USER_AGENT};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Serialize)]
 struct ChatMessage {
@@ -51,6 +52,51 @@ impl ReasoningParams {
     fn is_empty(&self) -> bool {
         self.reasoning_effort.is_none() && self.reasoning.is_none() && self.thinking.is_none()
     }
+}
+
+/// watsonx Orchestrate provider id. Its stored API key is an IBM Cloud IAM
+/// API key that must be exchanged for a short-lived bearer before requests,
+/// and its "model" slot holds an agent id addressed in the request path.
+pub const ORCHESTRATE_PROVIDER_ID: &str = "orchestrate";
+
+/// IAM bearers cached per API key. IBM issues ~60-minute tokens; refresh
+/// after 50 so requests never carry a stale one.
+fn iam_token_cache() -> &'static Mutex<HashMap<String, (String, Instant)>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, (String, Instant)>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+async fn orchestrate_bearer(api_key: &str) -> Result<String, String> {
+    if let Some((token, issued)) = iam_token_cache().lock().unwrap().get(api_key) {
+        if issued.elapsed() < Duration::from_secs(50 * 60) {
+            return Ok(token.clone());
+        }
+    }
+    let response = reqwest::Client::new()
+        .post("https://iam.cloud.ibm.com/identity/token")
+        .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(format!(
+            "grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey={}",
+            api_key
+        ))
+        .send()
+        .await
+        .map_err(|e| format!("IAM token request failed: {}", e))?;
+    let status = response.status();
+    let parsed: Value = response
+        .json()
+        .await
+        .map_err(|e| format!("IAM token response parse failed: {}", e))?;
+    let token = parsed
+        .get("access_token")
+        .and_then(|t| t.as_str())
+        .ok_or_else(|| format!("IAM token exchange failed ({})", status))?
+        .to_string();
+    iam_token_cache()
+        .lock()
+        .unwrap()
+        .insert(api_key.to_string(), (token.clone(), Instant::now()));
+    Ok(token)
 }
 
 /// Pick the reasoning-disable request fields an endpoint understands.
@@ -116,6 +162,10 @@ struct ChatCompletionRequest {
     response_format: Option<ResponseFormat>,
     #[serde(flatten)]
     reasoning: ReasoningParams,
+    // Orchestrate defaults to SSE streaming; we read a single JSON body, so
+    // streaming must be explicitly disabled there. None for other providers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stream: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -141,13 +191,13 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     headers.insert(
         REFERER,
-        HeaderValue::from_static("https://github.com/cjpais/Handy"),
+        HeaderValue::from_static("https://github.com/asapalejandro/tangora"),
     );
     headers.insert(
         USER_AGENT,
-        HeaderValue::from_static("Handy/1.0 (+https://github.com/cjpais/Handy)"),
+        HeaderValue::from_static("Tangora/1.0 (+https://github.com/asapalejandro/tangora)"),
     );
-    headers.insert("X-Title", HeaderValue::from_static("Handy"));
+    headers.insert("X-Title", HeaderValue::from_static("Tangora"));
 
     // Provider-specific auth headers
     if !api_key.is_empty() {
@@ -221,10 +271,21 @@ pub async fn send_chat_completion_with_schema(
     disable_reasoning: bool,
 ) -> Result<Option<String>, String> {
     let base_url = provider.base_url.trim_end_matches('/');
-    let url = format!("{}/chat/completions", base_url);
+    let is_orchestrate = provider.id == ORCHESTRATE_PROVIDER_ID;
+    let url = if is_orchestrate {
+        // Agents are addressed in the path; `model` holds the agent id.
+        format!("{}/{}/chat/completions", base_url, model)
+    } else {
+        format!("{}/chat/completions", base_url)
+    };
 
     debug!("Sending chat completion request to: {}", url);
 
+    let api_key = if is_orchestrate {
+        orchestrate_bearer(&api_key).await?
+    } else {
+        api_key
+    };
     let client = create_client(provider, &api_key)?;
 
     // Build messages vector
@@ -266,6 +327,7 @@ pub async fn send_chat_completion_with_schema(
         messages,
         response_format,
         reasoning,
+        stream: if is_orchestrate { Some(false) } else { None },
     };
 
     let mut response = client
@@ -338,6 +400,46 @@ pub async fn fetch_models(
     api_key: String,
 ) -> Result<Vec<String>, String> {
     let base_url = provider.base_url.trim_end_matches('/');
+
+    // watsonx Orchestrate: "models" are agents — list them from /agents with
+    // an IAM bearer and surface their ids (the chat path addresses agents by id).
+    if provider.id == ORCHESTRATE_PROVIDER_ID {
+        let url = format!("{}/agents", base_url);
+        debug!("Fetching agents from: {}", url);
+        let bearer = orchestrate_bearer(&api_key).await?;
+        let client = create_client(provider, &bearer)?;
+        let response = client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("Failed to fetch agents: {}", e))?;
+        let status = response.status();
+        if !status.is_success() {
+            let error_text = response
+                .text()
+                .await
+                .unwrap_or_else(|_| "Unknown error".to_string());
+            return Err(format!(
+                "Agent list request failed ({}): {}",
+                status, error_text
+            ));
+        }
+        let parsed: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse response: {}", e))?;
+        let list = parsed
+            .as_array()
+            .cloned()
+            .or_else(|| parsed.get("agents").and_then(|a| a.as_array()).cloned())
+            .unwrap_or_default();
+        let models = list
+            .iter()
+            .filter_map(|e| e.get("id").and_then(|i| i.as_str()).map(String::from))
+            .collect();
+        return Ok(models);
+    }
+
     let url = format!("{}/models", base_url);
 
     debug!("Fetching models from: {}", url);

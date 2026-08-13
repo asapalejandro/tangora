@@ -1,0 +1,33 @@
+/* Tangora — IBM Carbon Design System setup.
+   Loaded ONLY by the main settings window (src/App.tsx). Never import this
+   from theme.css or anything the recording overlay can reach: the overlay
+   window must stay Carbon-free. Reset/default-type are disabled so Carbon
+   does not fight the existing Tailwind-styled section pages. */
+@use "@carbon/react" with (
+  $css--reset: false,
+  $css--default-type: false
+);
+
+:root {
+  font-family:
+    "IBM Plex Sans",
+    -apple-system,
+    system-ui,
+    sans-serif;
+}
+
+/* Content region offsets for the fixed Carbon header (3rem) and side nav
+   (16rem). Height math keeps the scroll container inside the window. */
+.tangora-content {
+  margin-left: 16rem;
+  margin-top: 3rem;
+  height: calc(100vh - 3rem);
+  overflow-y: auto;
+  padding: 0;
+  background: var(--color-background);
+}
+
+[dir="rtl"] .tangora-content {
+  margin-left: 0;
+  margin-right: 16rem;
+}

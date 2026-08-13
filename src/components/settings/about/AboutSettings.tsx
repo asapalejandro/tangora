@@ -29,11 +29,11 @@ export const AboutSettings: React.FC = () => {
     fetchVersion();
   }, []);
 
-  const handleDonateClick = async () => {
+  const handleFeedbackClick = async () => {
     try {
-      await openUrl("https://handy.computer/donate");
+      await openUrl("https://github.com/asapalejandro/tangora/issues");
     } catch (error) {
-      console.error("Failed to open donate link:", error);
+      console.error("Failed to open feedback link:", error);
     }
   };
 
@@ -54,12 +54,21 @@ export const AboutSettings: React.FC = () => {
         <ShowWhatsNewOnUpdate descriptionMode="tooltip" grouped={true} />
 
         <SettingContainer
-          title={t("settings.about.supportDevelopment.title")}
-          description={t("settings.about.supportDevelopment.description")}
+          title={t("settings.about.maintainer.title")}
+          description={t("settings.about.maintainer.description")}
           grouped={true}
         >
-          <Button variant="primary" size="md" onClick={handleDonateClick}>
-            {t("settings.about.supportDevelopment.button")}
+          <span className="text-sm">{t("settings.about.maintainer.name")}</span>
+        </SettingContainer>
+
+
+        <SettingContainer
+          title={t("settings.about.feedback.title")}
+          description={t("settings.about.feedback.description")}
+          grouped={true}
+        >
+          <Button variant="primary" size="md" onClick={handleFeedbackClick}>
+            {t("settings.about.feedback.button")}
           </Button>
         </SettingContainer>
 
@@ -71,7 +80,7 @@ export const AboutSettings: React.FC = () => {
           <Button
             variant="secondary"
             size="md"
-            onClick={() => openUrl("https://github.com/cjpais/Handy")}
+            onClick={() => openUrl("https://github.com/asapalejandro/tangora")}
           >
             {t("settings.about.sourceCode.button")}
           </Button>
@@ -82,6 +91,26 @@ export const AboutSettings: React.FC = () => {
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.about.acknowledgments.title")}>
+        <SettingContainer
+          title={t("settings.about.acknowledgments.handy.title")}
+          description={t("settings.about.acknowledgments.handy.description")}
+          grouped={true}
+          layout="stacked"
+        >
+          <div className="text-sm text-mid-gray">
+            {t("settings.about.acknowledgments.handy.details")}
+          </div>
+        </SettingContainer>
+        <SettingContainer
+          title={t("settings.about.acknowledgments.granite.title")}
+          description={t("settings.about.acknowledgments.granite.description")}
+          grouped={true}
+          layout="stacked"
+        >
+          <div className="text-sm text-mid-gray">
+            {t("settings.about.acknowledgments.granite.details")}
+          </div>
+        </SettingContainer>
         <SettingContainer
           title={t("settings.about.acknowledgments.ggml.title")}
           description={t("settings.about.acknowledgments.ggml.description")}

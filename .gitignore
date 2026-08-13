@@ -45,3 +45,9 @@ result
 
 # Python bytecode (scripts/)
 __pycache__/
+
+# Tangora sidecar (local Python env + test artifacts)
+sidecar/.venv/
+sidecar/*.wav
+sidecar/*.aiff
+sidecar/transcript*
