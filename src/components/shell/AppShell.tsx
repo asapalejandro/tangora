@@ -14,6 +14,7 @@ import {
   Time,
   Cube,
   SettingsAdjust,
+  MachineLearningModel,
   Debug,
   Information,
 } from "@carbon/icons-react";
@@ -26,6 +27,7 @@ const SECTION_ICONS: Record<string, React.ComponentType> = {
   history: Time,
   models: Cube,
   advanced: SettingsAdjust,
+  postprocessing: MachineLearningModel,
   debug: Debug,
   about: Information,
 };
